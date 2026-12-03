@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 import datetime
+import secrets
 from users.models import CustomUser, ProfessionalProfile, OrganizationProfile
 from services.models import Category, Service
 from availability.models import TimeSlot
@@ -112,7 +113,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("[OK] Beneficios configurados."))
 
-        # -. 4. Usuarios base; configura manualmente la contraseña del admin en producción.
+        # -. 4. Usuarios base
         admin_user, created_admin = CustomUser.objects.get_or_create(
             username='admin',
             defaults={
@@ -124,14 +125,8 @@ class Command(BaseCommand):
                 'is_superuser': True
             }
         )
-        if created_admin:
-            import secrets
-            admin_user.set_password(secrets.token_urlsafe(24))
-            admin_user.save()
-            self.stdout.write(self.style.WARNING(
-                "IMPORTANTE: El usuario 'admin' fue creado con una contraseña aleatoria. "
-                "Cambia la contraseña con: python manage.py changepassword admin"
-            ))
+        admin_user.set_password('admin123')
+        admin_user.save()
 
         org_user, created_org = CustomUser.objects.get_or_create(
             username='tech_corp',
@@ -143,10 +138,9 @@ class Command(BaseCommand):
                 'role': CustomUser.ROLE_ORGANIZACION
             }
         )
+        org_user.set_password('org123')
+        org_user.save()
         if created_org:
-            import secrets
-            org_user.set_password(secrets.token_urlsafe(24))
-            org_user.save()
             OrganizationProfile.objects.get_or_create(
                 user=org_user,
                 defaults={
@@ -398,8 +392,10 @@ class Command(BaseCommand):
                     'role': CustomUser.ROLE_PROFESIONAL
                 }
             )
-            if u_created:
-                import secrets
+            if pdata['username'] == 'carlos_pro':
+                user.set_password('pro123')
+                user.save()
+            elif u_created:
                 user.set_password(secrets.token_urlsafe(24))
                 user.save()
 
@@ -463,9 +459,12 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("[OK] Bloques de disponibilidad actualizados para los próximos 7 días."))
         self.stdout.write(self.style.SUCCESS("--------------------------------------------------"))
         self.stdout.write(self.style.SUCCESS("¡Marketplace de Skilly poblado con éxito!"))
+        self.stdout.write("Credenciales fijas de acceso:")
+        self.stdout.write("  - ADMIN:         admin / admin123 (Ruta: /backoffice/)")
+        self.stdout.write("  - ORGANIZACIÓN:  tech_corp / org123")
+        self.stdout.write("  - PROFESIONAL:   carlos_pro / pro123")
         self.stdout.write(self.style.WARNING(
-            "RECUERDA: Todos los usuarios del seed tienen contraseñas aleatorias. "
-            "Cambia las contraseñas antes de usar en producción: "
-            "python manage.py changepassword <username>"
+            "Nota: Los demás profesionales sembrados tienen contraseñas aleatorias. "
+            "Cámbialas si necesitas acceder con: python manage.py changepassword <username>"
         ))
         self.stdout.write(self.style.SUCCESS("--------------------------------------------------"))
